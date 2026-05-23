@@ -1,0 +1,20 @@
+{
+  "name": "diy-investor-toolkit",
+  "version": "7.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w @diy/api\" \"npm run dev -w @diy/web\"",
+    "build": "npm run build -w @diy/contracts && npm run build -w @diy/domain && npm run build -w @diy/api && npm run build -w @diy/web",
+    "test": "npm run test -w @diy/domain && npm run test -w @diy/api",
+    "test:e2e": "npm run test:e2e -w @diy/web",
+    "lint": "npm run lint -w @diy/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}

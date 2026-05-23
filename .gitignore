@@ -1,0 +1,17 @@
+node_modules
+dist
+.next
+.env
+.env.local
+*.log
+coverage
+playwright-report
+test-results
+.turbo
+
+# Cursor workspace metadata (not part of the app)
+agent-transcripts/
+agent-tools/
+mcps/
+terminals/
+uploads/
