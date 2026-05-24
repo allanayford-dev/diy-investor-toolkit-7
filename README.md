@@ -15,11 +15,22 @@ Monorepo for the spreadsheet-to-web transformation of the DIY Investor Toolkit.
 ```bash
 npm install
 cp .env.example .env
+# Set MONGODB_URI and RAPIDAPI_KEY in .env (see docs/rapidapi-setup.md)
 npm run dev
 ```
 
 - Web: http://localhost:3000
 - API: http://localhost:4000
+
+Without `MONGODB_URI`, the API uses an in-memory store (data lost on restart).
+
+## Phase 2 features
+
+- MongoDB Atlas persistence
+- RapidAPI live quotes (`POST /api/v1/quotes/refresh`)
+- Multi-currency display including **ZAR** (header selector)
+- Sold positions + realized gains KPI
+- Monthly & daily dividend calendars
 
 ## Documentation
 

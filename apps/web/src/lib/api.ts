@@ -44,10 +44,32 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ cashBalance }),
     }),
+  getCurrencySettings: () => fetchApi("/settings/currency"),
+  updateCurrency: (baseCurrency: string) =>
+    fetchApi("/settings/currency", {
+      method: "PATCH",
+      body: JSON.stringify({ baseCurrency }),
+    }),
+  refreshQuotes: () =>
+    fetchApi("/quotes/refresh", { method: "POST", body: "{}" }),
+  getTransactions: () => fetchApi("/transactions"),
+  createTransaction: (body: unknown) =>
+    fetchApi("/transactions", { method: "POST", body: JSON.stringify(body) }),
   getRecordings: () => fetchApi("/dividends/recordings"),
   createRecording: (body: unknown) =>
     fetchApi("/dividends/recordings", {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  createDividendPayment: (body: unknown) =>
+    fetchApi("/dividends/payments", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getMonthlyCalendar: (year: string, month?: string) =>
+    fetchApi(
+      `/dividends/calendar?year=${year}${month ? `&month=${month}` : ""}`
+    ),
+  getDailyCalendar: (year: string) =>
+    fetchApi(`/dividends/calendar/daily?year=${year}`),
 };

@@ -12,7 +12,16 @@ export const nonNegativeDecimalString = z
     message: "Must be a non-negative number",
   });
 
-export const currencyCodeSchema = z.enum(["USD", "EUR", "CAD", "GBP", "AUD"]);
+export const currencyCodeSchema = z.enum([
+  "USD",
+  "EUR",
+  "CAD",
+  "GBP",
+  "AUD",
+  "ZAR",
+]);
+
+export const SUPPORTED_CURRENCIES = currencyCodeSchema.options;
 
 export const exchangeSuffixSchema = z
   .string()

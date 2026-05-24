@@ -6,7 +6,10 @@ const links = [
   { href: "/dividends", label: "Dividends" },
   { href: "/positions", label: "Stocks" },
   { href: "/crypto", label: "Crypto" },
+  { href: "/sold", label: "Sold" },
   { href: "/recordings", label: "Recording" },
+  { href: "/calendar", label: "Calendar" },
+  { href: "/calendar/daily", label: "Daily" },
 ];
 
 export function Nav({ pathname }: { pathname: string }) {

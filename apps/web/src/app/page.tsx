@@ -12,6 +12,8 @@ export default async function InvestmentDashboardPage() {
     portfolioCost: string;
     dollarGain: string;
     percentGain: string;
+    realizedGains: string;
+    baseCurrency: string;
     cashBalance: string;
     holdingsCount: number;
     allocation: {
@@ -28,15 +30,31 @@ export default async function InvestmentDashboardPage() {
   return (
     <div className="space-y-6">
       <Nav pathname="/" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Portfolio value" value={`$${data.portfolioValue}`} />
-        <KpiCard label="Portfolio cost" value={`$${data.portfolioCost}`} />
+      <p className="text-sm text-muted-foreground">
+        Display currency: {data.baseCurrency}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <KpiCard
+          label="Portfolio value"
+          value={`${data.baseCurrency} ${data.portfolioValue}`}
+        />
+        <KpiCard
+          label="Portfolio cost"
+          value={`${data.baseCurrency} ${data.portfolioCost}`}
+        />
         <KpiCard
           label="Dollar gain"
-          value={`$${data.dollarGain}`}
+          value={`${data.baseCurrency} ${data.dollarGain}`}
           subtext={`${data.percentGain}%`}
         />
-        <KpiCard label="Cash position" value={`$${data.cashBalance}`} />
+        <KpiCard
+          label="Realized gains"
+          value={`${data.baseCurrency} ${data.realizedGains}`}
+        />
+        <KpiCard
+          label="Cash position"
+          value={`${data.baseCurrency} ${data.cashBalance}`}
+        />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
