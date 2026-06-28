@@ -1,0 +1,148 @@
+﻿name: Auto Approve PR
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+      - Build
+      - Tests
+      - Quality Checks
+    types:
+      - completed
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: write
+
+jobs:
+  auto-approve:
+    name: Auto Approve Passing PR
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Resolve pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_APPROVE_TOKEN || github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          pr_json="$(
+            gh api \
+              -H "Accept: application/vnd.github+json" \
+              "/repos/${REPOSITORY}/commits/${HEAD_SHA}/pulls" \
+              --jq '[.[] | select(.state == "open")] | first // empty'
+          )"
+
+          if [ -z "${pr_json}" ]; then
+            echo "found=false" >> "${GITHUB_OUTPUT}"
+            echo "No open pull request found for ${HEAD_SHA}."
+            exit 0
+          fi
+
+          pr_number="$(jq -r '.number' <<< "${pr_json}")"
+          head_repo="$(jq -r '.head.repo.full_name' <<< "${pr_json}")"
+
+          {
+            echo "found=true"
+            echo "number=${pr_number}"
+            echo "head_repo=${head_repo}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Stop for unsupported PR sources
+        if: steps.pr.outputs.found == 'true' && steps.pr.outputs.head_repo != github.repository
+        run: |
+          echo "Skipping auto-approval for forked PR source: ${{ steps.pr.outputs.head_repo }}"
+
+      - name: Verify all check runs passed
+        id: checks
+        if: steps.pr.outputs.found == 'true' && steps.pr.outputs.head_repo == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_APPROVE_TOKEN || github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          checks_json="$(
+            gh api \
+              -H "Accept: application/vnd.github+json" \
+              "/repos/${REPOSITORY}/commits/${HEAD_SHA}/check-runs?per_page=100" \
+              --jq '.check_runs'
+          )"
+
+          blocking_checks="$(
+            jq -r '
+              [
+                .[]
+                | select(
+                    .status != "completed" or
+                    (
+                      .conclusion != "success" and
+                      .conclusion != "neutral" and
+                      .conclusion != "skipped"
+                    )
+                  )
+                | "\(.name): status=\(.status), conclusion=\(.conclusion // "pending")"
+              ]
+              | .[]
+            ' <<< "${checks_json}"
+          )"
+
+          if [ -n "${blocking_checks}" ]; then
+            echo "passed=false" >> "${GITHUB_OUTPUT}"
+            echo "Some checks are not passing yet:"
+            echo "${blocking_checks}"
+            exit 0
+          fi
+
+          echo "passed=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Skip if already approved
+        id: previous-review
+        if: steps.checks.outputs.passed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_APPROVE_TOKEN || github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          approval_count="$(
+            gh api \
+              -H "Accept: application/vnd.github+json" \
+              "/repos/${REPOSITORY}/pulls/${PR_NUMBER}/reviews" \
+              --jq '[.[] | select(.user.login == "github-actions[bot]" and .state == "APPROVED")] | length'
+          )"
+
+          if [ "${approval_count}" -gt 0 ]; then
+            echo "already_approved=true" >> "${GITHUB_OUTPUT}"
+            echo "PR #${PR_NUMBER} is already approved by github-actions[bot]."
+            exit 0
+          fi
+
+          echo "already_approved=false" >> "${GITHUB_OUTPUT}"
+
+      - name: Approve pull request
+        if: >-
+          steps.checks.outputs.passed == 'true' &&
+          steps.previous-review.outputs.already_approved == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_APPROVE_TOKEN || github.token }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            "/repos/${REPOSITORY}/pulls/${PR_NUMBER}/reviews" \
+            -f event="APPROVE" \
+            -f body="Automatically approved after CI and check runs passed."
